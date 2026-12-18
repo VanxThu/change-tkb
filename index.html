@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chuyển đổi Thời khóa biểu Excel</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background-color: #ffffff;
+      color: #000000;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-container {
+      min-height: 100vh;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background-color: #000000;
+      color: #ffffff;
+      border: none;
+      border-radius: 2px;
+      padding: 18px 36px;
+      font-size: 20px;
+      font-weight: 500;
+      line-height: 1;
+      cursor: pointer;
+      transition: background-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+      user-select: none;
+    }
+
+    .btn-primary:hover {
+      background-color: #262626;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+    }
+
+    .btn-primary:active {
+      background-color: #000000;
+      transform: translateY(0);
+      box-shadow: none;
+    }
+
+    .btn-primary:focus-visible {
+      outline: 2px solid #000000;
+      outline-offset: 3px;
+    }
+
+    .icon-plus {
+      width: 22px;
+      height: 22px;
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .status-text {
+      font-size: 20px;
+      font-weight: 500;
+      color: #000000;
+      line-height: 1.4;
+    }
+
+    .done-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .link-secondary {
+      background: none;
+      border: none;
+      padding: 4px 8px;
+      font-size: 14px;
+      color: #555555;
+      text-decoration: underline;
+      cursor: pointer;
+      font-family: inherit;
+      transition: color 0.15s ease;
+    }
+
+    .link-secondary:hover {
+      color: #000000;
+    }
+
+    .error-box {
+      margin-bottom: 20px;
+      max-width: 480px;
+      padding: 12px 16px;
+      border: 1px solid #d32f2f;
+      background-color: #fff5f5;
+      color: #b71c1c;
+      font-size: 15px;
+      line-height: 1.5;
+      border-radius: 2px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <main class="app-container">
+    <!-- Input file ẩn -->
+    <input type="file" id="fileInput" accept=".xlsx,.xls" class="hidden" />
+
+    <!-- Thông báo lỗi (nếu có) -->
+    <div id="errorBox" class="error-box hidden" role="alert"></div>
+
+    <!-- Trạng thái 1: Ban đầu -->
+    <div id="viewIdle">
+      <button type="button" id="btnChooseFile" class="btn-primary">
+        <svg class="icon-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true">
+          <line x1="12" y1="4" x2="12" y2="20"></line>
+          <line x1="4" y1="12" x2="20" y2="12"></line>
+        </svg>
+        <span>Chọn tệp tin</span>
+      </button>
+    </div>
+
+    <!-- Trạng thái 2: Đang xử lí -->
+    <div id="viewLoading" class="hidden">
+      <p class="status-text">Đang xử lí...</p>
+    </div>
+
+    <!-- Trạng thái 3: Hoàn thành -->
+    <div id="viewDone" class="done-stack hidden">
+      <p class="status-text">✅File đã tạo xong</p>
+      <button type="button" id="btnDownload" class="btn-primary">Tải xuống</button>
+      <button type="button" id="btnPickAnother" class="link-secondary">Chọn tệp khác</button>
+    </div>
+  </main>
+
+  <!-- Thư viện đọc Excel (.xls & .xlsx): SheetJS -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <!-- Thư viện tạo & định dạng file .xlsx đầu ra: ExcelJS -->
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /**
+       * =====================================================================
+       * CẤU HÌNH CỘT DỮ LIỆU MỤC TIÊU (chỉ số 0-based)
+       * Mặc định: 11 -> Cột L (tương ứng lớp 10A9 trong file TKB SỐ 15).
+       * Để đổi sang lớp khác, chỉ cần thay đổi giá trị hằng số dưới đây:
+       *   D = 3 (10A1), E = 4 (10A2), ..., K = 10 (10A8), L = 11 (10A9), M = 12 (10A10)...
+       * =====================================================================
+       */
+      const TARGET_COL_INDEX = 11;
+
+      const DAY_ORDER = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+      const BASE_DAYS = ['T2', 'T3', 'T4', 'T5', 'T6'];
+
+      const fileInput = document.getElementById('fileInput');
+      const errorBox = document.getElementById('errorBox');
+      const viewIdle = document.getElementById('viewIdle');
+      const viewLoading = document.getElementById('viewLoading');
+      const viewDone = document.getElementById('viewDone');
+      const btnChooseFile = document.getElementById('btnChooseFile');
+      const btnDownload = document.getElementById('btnDownload');
+      const btnPickAnother = document.getElementById('btnPickAnother');
+
+      let currentDownloadUrl = null;
+      let currentOutputFileName = 'TKB.xlsx';
+
+      // Tải dự phòng từ cdnjs nếu CDN chính chưa nạp được
+      function loadScriptFallback(url) {
+        return new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = url;
+          s.onload = resolve;
+          s.onerror = () => reject(new Error('Không thể tải thư viện từ ' + url));
+          document.head.appendChild(s);
+        });
+      }
+
+      async function ensureLibrariesLoaded() {
+        if (typeof window.XLSX === 'undefined') {
+          await loadScriptFallback('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+        }
+        if (typeof window.ExcelJS === 'undefined') {
+          await loadScriptFallback('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
+        }
+      }
+
+      function showView(state, errorMessage) {
+        viewIdle.classList.add('hidden');
+        viewLoading.classList.add('hidden');
+        viewDone.classList.add('hidden');
+
+        if (errorMessage) {
+          errorBox.textContent = errorMessage;
+          errorBox.classList.remove('hidden');
+        } else {
+          errorBox.textContent = '';
+          errorBox.classList.add('hidden');
+        }
+
+        if (state === 'idle') {
+          viewIdle.classList.remove('hidden');
+        } else if (state === 'loading') {
+          viewLoading.classList.remove('hidden');
+        } else if (state === 'done') {
+          viewDone.classList.remove('hidden');
+        }
+      }
+
+      function revokeDownloadUrl() {
+        if (currentDownloadUrl) {
+          URL.revokeObjectURL(currentDownloadUrl);
+          currentDownloadUrl = null;
+        }
+      }
+
+      function normalizeText(value) {
+        if (value === undefined || value === null) return '';
+        return String(value).replace(/\u00A0/g, ' ').normalize('NFC').trim();
+      }
+
+      function stripDiacritics(str) {
+        return str
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/đ/g, 'd')
+          .replace(/Đ/g, 'D');
+      }
+
+      function normalizeForMatch(str) {
+        return stripDiacritics(normalizeText(str)).toLowerCase().replace(/\s+/g, ' ');
+      }
+
+      function getRawCellText(ws, r, c) {
+        const addr = XLSX.utils.encode_cell({ r, c });
+        const cell = ws[addr];
+        if (!cell) return '';
+        const raw = cell.w !== undefined && cell.w !== null
+          ? cell.w
+          : (cell.v !== undefined && cell.v !== null ? cell.v : '');
+        return normalizeText(raw);
+      }
+
+      /**
+       * Giải mã ô gộp tại vị trí (r, c) theo chỉ số 0-based.
+       * Trả về { anchorRow, anchorCol, s, e, isMerged, isHorizontalSpan, text }.
+       */
+      function getMergedAnchor(ws, r, c) {
+        const merges = ws['!merges'] || [];
+        for (let i = 0; i < merges.length; i++) {
+          const m = merges[i];
+          if (r >= m.s.r && r <= m.e.r && c >= m.s.c && c <= m.e.c) {
+            return {
+              anchorRow: m.s.r,
+              anchorCol: m.s.c,
+              s: { r: m.s.r, c: m.s.c },
+              e: { r: m.e.r, c: m.e.c },
+              isMerged: true,
+              isHorizontalSpan: m.s.c < m.e.c,
+              text: getRawCellText(ws, m.s.r, m.s.c)
+            };
+          }
+        }
+        return {
+          anchorRow: r,
+          anchorCol: c,
+          s: { r, c },
+          e: { r, c },
+          isMerged: false,
+          isHorizontalSpan: false,
+          text: getRawCellText(ws, r, c)
+        };
+      }
+
+      function findHeaderRow(ws) {
+        if (!ws || !ws['!ref']) return -1;
+        const range = XLSX.utils.decode_range(ws['!ref']);
+        const maxScanRow = Math.min(range.e.r, Math.max(range.s.r, 0) + 15);
+        for (let r = Math.max(range.s.r, 0); r <= maxScanRow; r++) {
+          const a = normalizeForMatch(getMergedAnchor(ws, r, 0).text);
+          const b = normalizeForMatch(getMergedAnchor(ws, r, 1).text);
+          const c = normalizeForMatch(getMergedAnchor(ws, r, 2).text);
+          if (a === 'ngay' && b === 'buoi' && c === 'tiet') {
+            return r;
+          }
+        }
+        return -1;
+      }
+
+      function selectTargetSheet(wb) {
+        const sheetMeta = (wb.Workbook && wb.Workbook.Sheets) || [];
+        const visibleSheets = [];
+
+        for (let i = 0; i < wb.SheetNames.length; i++) {
+          const name = wb.SheetNames[i];
+          const meta = sheetMeta[i];
+          const hidden = meta ? (meta.Hidden || 0) : 0;
+          if (!hidden || hidden === 0) {
+            visibleSheets.push({ name, ws: wb.Sheets[name] });
+          }
+        }
+
+        // Ưu tiên 1: Sheet đang hiển thị có tên chứa "tkb môn học" và không chứa "giáo viên"
+        for (const item of visibleSheets) {
+          const normName = normalizeForMatch(item.name);
+          if (normName.includes('tkb mon hoc') && !normName.includes('giao vien')) {
+            const headerRow = findHeaderRow(item.ws);
+            if (headerRow !== -1) {
+              return { name: item.name, ws: item.ws, headerRow };
+            }
+          }
+        }
+
+        // Ưu tiên 2: Sheet đang hiển thị đầu tiên có đủ tiêu đề Ngày, Buổi, Tiết ở cột A, B, C
+        for (const item of visibleSheets) {
+          const headerRow = findHeaderRow(item.ws);
+          if (headerRow !== -1) {
+            return { name: item.name, ws: item.ws, headerRow };
+          }
+        }
+
+        throw new Error(
+          'Không tìm thấy sheet thời khóa biểu hợp lệ (cần sheet đang hiển thị có tiêu đề Ngày, Buổi, Tiết ở cột A, B, C).'
+        );
+      }
+
+      function parseDayCode(rawDayText) {
+        const norm = normalizeForMatch(rawDayText);
+        if (!norm) return null;
+        const mThu = norm.match(/^(?:thu|t)\s*([2-7])$/);
+        if (mThu) return 'T' + mThu[1];
+        if (/^(?:chu\s*nhat|cn)$/.test(norm)) return 'CN';
+        return null;
+      }
+
+      function parseSessionName(rawSessionText) {
+        const norm = normalizeForMatch(rawSessionText);
+        if (!norm) return null;
+        if (norm.includes('sang')) return 'Sáng';
+        if (norm.includes('chieu')) return 'Chiều';
+        return null;
+      }
+
+      function isFooterText(rawColAText) {
+        const norm = normalizeForMatch(rawColAText);
+        if (!norm) return false;
+        return (
+          norm.startsWith('dia diem') ||
+          norm.startsWith('ghi chu') ||
+          norm.startsWith('luu y')
+        );
+      }
+
+      /**
+       * Phân tích dữ liệu TKB từ worksheet SheetJS -> cấu trúc chuẩn hóa động.
+       */
+      function parseTimetableFromWorkbook(wb, targetColIndex) {
+        const { ws, headerRow } = selectTargetSheet(wb);
+        const range = XLSX.utils.decode_range(ws['!ref']);
+
+        if (range.e.c < targetColIndex) {
+          const colLetter = XLSX.utils.encode_col(targetColIndex);
+          throw new Error(
+            `Tệp tin không có đủ số cột dữ liệu (cần ít nhất đến cột ${colLetter}).`
+          );
+        }
+
+        // Cấu trúc lưu trữ: schedule[day][session][periodIndex] = { text, isNoteMarker }
+        const schedule = {};
+        for (const day of DAY_ORDER) {
+          schedule[day] = { 'Sáng': {}, 'Chiều': {} };
+        }
+
+        const notes = [];
+        const noteTextToMarker = new Map();
+
+        let currentDay = null;
+        let currentSession = null;
+        let lastBlockKey = null;
+        let prevPeriod = 0;
+
+        for (let r = headerRow + 1; r <= range.e.r; r++) {
+          const colAInfo = getMergedAnchor(ws, r, 0);
+          const colAText = colAInfo.text.replace(/\s+/g, ' ').trim();
+          const colBInfo = getMergedAnchor(ws, r, 1);
+          const colBText = colBInfo.text.replace(/\s+/g, ' ').trim();
+          const colCInfo = getMergedAnchor(ws, r, 2);
+          const targetInfo = getMergedAnchor(ws, r, targetColIndex);
+          const rawContent = targetInfo.text.replace(/[\r\n]+/g, ' ').replace(/ {2,}/g, ' ').trim();
+
+          // Bỏ qua hàng hoàn toàn trống (không có Ngày, Buổi, Tiết, và nội dung cột mục tiêu)
+          if (!colAText && !colBText && !colCInfo.text && !rawContent) {
+            continue;
+          }
+
+          if (colAText && isFooterText(colAText)) {
+            break;
+          }
+
+          if (colAText) {
+            const parsedDay = parseDayCode(colAText);
+            if (!parsedDay) {
+              // Gặp dòng chân bảng khác không phải ngày học -> dừng quét
+              break;
+            }
+            currentDay = parsedDay;
+          }
+
+          if (!currentDay) {
+            continue;
+          }
+
+          if (colBText) {
+            const parsedSession = parseSessionName(colBText);
+            if (parsedSession) {
+              currentSession = parsedSession;
+            }
+          }
+
+          if (!currentSession) {
+            continue;
+          }
+
+          const blockKey = `${currentDay}|${currentSession}`;
+          if (blockKey !== lastBlockKey) {
+            prevPeriod = 0;
+            lastBlockKey = blockKey;
+          }
+
+          // Chỉ số tiết: không tin tuyệt đối cột C (như lỗi trống ô C25 trong file mẫu)
+          const parsedPeriod = /^\d+$/.test(colCInfo.text) ? parseInt(colCInfo.text, 10) : NaN;
+          let periodIndex;
+          if (!isNaN(parsedPeriod) && parsedPeriod > 0 && parsedPeriod > prevPeriod) {
+            periodIndex = parsedPeriod;
+          } else {
+            periodIndex = prevPeriod + 1;
+          }
+          prevPeriod = periodIndex;
+
+          // Đọc cột mục tiêu (mặc định L) & kiểm tra gộp ngang sự kiện (như D5:AJ5)
+
+          if (targetInfo.isHorizontalSpan && rawContent !== '') {
+            let marker = noteTextToMarker.get(rawContent);
+            if (!marker) {
+              marker = '*'.repeat(notes.length + 1);
+              noteTextToMarker.set(rawContent, marker);
+              notes.push({ marker, text: rawContent });
+            }
+            schedule[currentDay][currentSession][periodIndex] = {
+              text: marker,
+              isNoteMarker: true
+            };
+          } else if (rawContent !== '') {
+            schedule[currentDay][currentSession][periodIndex] = {
+              text: rawContent,
+              isNoteMarker: false
+            };
+          }
+        }
+
+        // Xác định danh sách cột ngày xuất ra (mặc định T2..T6; thêm T7/CN nếu có dữ liệu)
+        const dayHasData = (day) => {
+          for (const sess of ['Sáng', 'Chiều']) {
+            const periods = schedule[day][sess];
+            for (const key of Object.keys(periods)) {
+              if (periods[key] && periods[key].text !== '') {
+                return true;
+              }
+            }
+          }
+          return false;
+        };
+
+        const outputDays = [...BASE_DAYS];
+        if (dayHasData('T7')) outputDays.push('T7');
+        if (dayHasData('CN')) outputDays.push('CN');
+
+        // Tính động số hàng Sáng & Chiều theo chỉ số tiết lớn nhất thực tế có dữ liệu
+        let morningCount = 0;
+        let afternoonCount = 0;
+
+        for (const day of outputDays) {
+          for (const pStr of Object.keys(schedule[day]['Sáng'])) {
+            const p = Number(pStr);
+            if (schedule[day]['Sáng'][pStr].text !== '' && p > morningCount) {
+              morningCount = p;
+            }
+          }
+          for (const pStr of Object.keys(schedule[day]['Chiều'])) {
+            const p = Number(pStr);
+            if (schedule[day]['Chiều'][pStr].text !== '' && p > afternoonCount) {
+              afternoonCount = p;
+            }
+          }
+        }
+
+        if (morningCount === 0 && afternoonCount === 0) {
+          const colLetter = XLSX.utils.encode_col(targetColIndex);
+          throw new Error(
+            `Không tìm thấy dữ liệu tiết học nào ở cột ${colLetter}. Vui lòng kiểm tra lại cấu trúc tệp tin.`
+          );
+        }
+
+        return {
+          outputDays,
+          morningCount,
+          afternoonCount,
+          schedule,
+          notes
+        };
+      }
+
+      /**
+       * Tạo Workbook ExcelJS với bố cục co giãn động & định dạng chuẩn Arial 10.
+       */
+      async function buildOutputWorkbook(parsed) {
+        const { outputDays, morningCount, afternoonCount, schedule, notes } = parsed;
+
+        const workbook = new ExcelJS.Workbook();
+        const sheet = workbook.addWorksheet('Sheet1');
+
+        const THIN_BORDER = {
+          top: { style: 'thin', color: { argb: 'FF000000' } },
+          left: { style: 'thin', color: { argb: 'FF000000' } },
+          bottom: { style: 'thin', color: { argb: 'FF000000' } },
+          right: { style: 'thin', color: { argb: 'FF000000' } }
+        };
+
+        const totalCols = 1 + outputDays.length;
+
+        // 1. Hàng tiêu đề (Hàng 1: A1 trống, B1..lastCol1 là T2..)
+        const headerRow = sheet.getRow(1);
+        headerRow.height = 20;
+        for (let c = 1; c <= totalCols; c++) {
+          const cell = sheet.getCell(1, c);
+          cell.value = c === 1 ? null : outputDays[c - 2];
+          cell.font = { name: 'Arial', size: 10, bold: false, color: { argb: 'FF000000' } };
+          cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: false };
+          cell.border = THIN_BORDER;
+        }
+
+        // Theo dõi độ dài chữ tối đa mỗi cột ngày để chỉnh độ rộng cột vừa 1 dòng
+        const maxColLengths = outputDays.map((d) => d.length);
+
+        const fillSessionBlock = (sessionName, count, startRow) => {
+          const endRow = startRow + count - 1;
+
+          // Điền từng hàng tiết học trước
+          for (let p = 1; p <= count; p++) {
+            const r = startRow + p - 1;
+            const rowObj = sheet.getRow(r);
+            rowObj.height = 20;
+
+            // Cột A (sẽ gộp nếu count > 1)
+            const labelCell = sheet.getCell(r, 1);
+            labelCell.value = p === 1 ? sessionName : null;
+            labelCell.font = { name: 'Arial', size: 10, bold: false, color: { argb: 'FF000000' } };
+            labelCell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: false };
+            labelCell.border = THIN_BORDER;
+
+            // Các cột ngày (B..lastCol)
+            for (let dIdx = 0; dIdx < outputDays.length; dIdx++) {
+              const day = outputDays[dIdx];
+              const colNum = dIdx + 2;
+              const entry = schedule[day][sessionName][p];
+              const val = entry ? entry.text : '';
+              const isMarker = entry ? entry.isNoteMarker : false;
+
+              if (val.length > maxColLengths[dIdx]) {
+                maxColLengths[dIdx] = val.length;
+              }
+
+              const isSinhHoat = val.trim().toLowerCase() === 'sinh hoạt';
+              let colorArgb = 'FF000000';
+              let isBold = false;
+
+              if (isMarker) {
+                colorArgb = 'FF000000';
+                isBold = false;
+              } else if (isSinhHoat) {
+                colorArgb = 'FFFF0000';
+                isBold = true;
+              } else if (sessionName === 'Chiều') {
+                colorArgb = 'FF0000FF';
+                isBold = false;
+              }
+
+              const cell = sheet.getCell(r, colNum);
+              cell.value = val !== '' ? val : null;
+              cell.font = {
+                name: 'Arial',
+                size: 10,
+                bold: isBold,
+                color: { argb: colorArgb }
+              };
+              cell.alignment = {
+                horizontal: 'center',
+                vertical: 'middle',
+                wrapText: val.length > 24
+              };
+              cell.border = THIN_BORDER;
+            }
+          }
+
+          // Chỉ gộp cột A khi buổi có từ 2 tiết trở lên (tránh lỗi merge 1 ô ở ExcelJS)
+          if (count > 1) {
+            sheet.mergeCells(startRow, 1, endRow, 1);
+            // Đảm bảo giữ style đầy đủ trên ô neo sau khi merge
+            const anchorCell = sheet.getCell(startRow, 1);
+            anchorCell.value = sessionName;
+            anchorCell.font = { name: 'Arial', size: 10, bold: false, color: { argb: 'FF000000' } };
+            anchorCell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: false };
+          }
+
+          return endRow;
+        };
+
+        let currentRow = 2;
+        if (morningCount > 0) {
+          currentRow = fillSessionBlock('Sáng', morningCount, currentRow) + 1;
+        }
+        if (afternoonCount > 0) {
+          currentRow = fillSessionBlock('Chiều', afternoonCount, currentRow) + 1;
+        }
+
+        const tableLastRow = currentRow - 1;
+
+        // 2. Hàng đệm (tableLastRow + 1): để trống hoàn toàn, không đóng viền
+        sheet.getRow(tableLastRow + 1).height = 19;
+
+        // 3. Các hàng chú thích (từ tableLastRow + 2 trở đi, không viền, căn trái, tắt wrapText)
+        for (let i = 0; i < notes.length; i++) {
+          const noteRowNum = tableLastRow + 2 + i;
+          const noteRow = sheet.getRow(noteRowNum);
+          noteRow.height = 20;
+
+          const noteCell = sheet.getCell(noteRowNum, 1);
+          noteCell.value = `${notes[i].marker} : ${notes[i].text}`;
+          noteCell.font = { name: 'Arial', size: 10, bold: false, color: { argb: 'FF000000' } };
+          noteCell.alignment = { horizontal: 'left', vertical: 'middle', wrapText: false };
+        }
+
+        // 4. Độ rộng các cột: đủ rộng để tên môn nằm gọn trên 1 dòng
+        sheet.getColumn(1).width = 10;
+        for (let dIdx = 0; dIdx < outputDays.length; dIdx++) {
+          const len = maxColLengths[dIdx];
+          sheet.getColumn(dIdx + 2).width = Math.min(28, Math.max(13, len + 4));
+        }
+
+        const buffer = await workbook.xlsx.writeBuffer();
+        return new Blob([buffer], {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        });
+      }
+
+      function buildOutputFileName(originalName) {
+        const baseName = originalName.replace(/\.(xlsx|xls)$/i, '').trim() || 'ThoiKhoaBieu';
+        return `${baseName}_TKB.xlsx`;
+      }
+
+      async function handleFileSelected(file) {
+        if (!file) return;
+
+        if (!/\.(xlsx|xls)$/i.test(file.name)) {
+          showView('idle', 'Định dạng tệp không hợp lệ. Vui lòng chỉ chọn tệp Excel (.xls hoặc .xlsx).');
+          return;
+        }
+
+        showView('loading');
+
+        // Nhường 1 nhịp render để dòng chữ "Đang xử lí..." kịp hiển thị trước khi xử lý nặng
+        await new Promise((resolve) => {
+          requestAnimationFrame(() => setTimeout(resolve, 0));
+        });
+
+        try {
+          await ensureLibrariesLoaded();
+
+          const arrayBuffer = await file.arrayBuffer();
+          const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+
+          if (!workbook || !workbook.SheetNames || workbook.SheetNames.length === 0) {
+            throw new Error('Tệp Excel không chứa dữ liệu hoặc bị hỏng.');
+          }
+
+          const parsed = parseTimetableFromWorkbook(workbook, TARGET_COL_INDEX);
+          const outputBlob = await buildOutputWorkbook(parsed);
+
+          revokeDownloadUrl();
+          currentDownloadUrl = URL.createObjectURL(outputBlob);
+          currentOutputFileName = buildOutputFileName(file.name);
+
+          showView('done');
+        } catch (err) {
+          console.error(err);
+          revokeDownloadUrl();
+          const message = err && err.message
+            ? err.message
+            : 'Đã xảy ra lỗi khi xử lí tệp Excel. Vui lòng kiểm tra lại tệp đầu vào.';
+          showView('idle', message);
+        }
+      }
+
+      // Gắn sự kiện giao diện
+      btnChooseFile.addEventListener('click', () => {
+        fileInput.value = '';
+        fileInput.click();
+      });
+
+      btnPickAnother.addEventListener('click', () => {
+        fileInput.value = '';
+        fileInput.click();
+      });
+
+      fileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) {
+          handleFileSelected(file);
+        }
+      });
+
+      btnDownload.addEventListener('click', () => {
+        if (!currentDownloadUrl) return;
+        const link = document.createElement('a');
+        link.href = currentDownloadUrl;
+        link.download = currentOutputFileName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      });
+
+      // Expose core helpers for automated verification (không ảnh hưởng giao diện người dùng)
+      window.__TKB_CONVERTER__ = {
+        TARGET_COL_INDEX,
+        getMergedAnchor,
+        selectTargetSheet,
+        parseTimetableFromWorkbook,
+        buildOutputWorkbook
+      };
+    })();
+  </script>
+</body>
+</html>
