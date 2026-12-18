@@ -84,7 +84,161 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 20px;
+      gap: 18px;
+    }
+
+    .done-filename {
+      font-size: 14px;
+      color: #555555;
+      margin-top: -8px;
+      word-break: break-word;
+    }
+
+    .done-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .select-panel {
+      width: 100%;
+      max-width: 780px;
+      background-color: #ffffff;
+      border: 1px solid #d9d9d9;
+      border-radius: 2px;
+      padding: 28px 28px 22px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .select-header {
+      text-align: center;
+    }
+
+    .select-title {
+      font-size: 22px;
+      font-weight: 600;
+      color: #000000;
+      line-height: 1.3;
+    }
+
+    .select-subtitle {
+      margin-top: 6px;
+      font-size: 14px;
+      color: #555555;
+      word-break: break-word;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 11px 14px;
+      font-size: 15px;
+      font-family: inherit;
+      color: #000000;
+      background-color: #ffffff;
+      border: 1px solid #000000;
+      border-radius: 2px;
+      outline: none;
+      transition: box-shadow 0.15s ease;
+    }
+
+    .search-input::placeholder {
+      color: #777777;
+    }
+
+    .search-input:focus {
+      box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.14);
+    }
+
+    .class-groups {
+      max-height: 55vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      padding-right: 4px;
+    }
+
+    .class-group-title {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #555555;
+      margin-bottom: 8px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #e6e6e6;
+    }
+
+    .class-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+      gap: 8px;
+    }
+
+    .class-btn {
+      background-color: #ffffff;
+      color: #000000;
+      border: 1px solid #000000;
+      border-radius: 2px;
+      padding: 10px 8px;
+      font-size: 14px;
+      font-weight: 500;
+      font-family: inherit;
+      line-height: 1.2;
+      cursor: pointer;
+      transition: background-color 0.14s ease, color 0.14s ease;
+      word-break: break-word;
+      text-align: center;
+    }
+
+    .class-btn:hover,
+    .class-btn:focus-visible {
+      background-color: #000000;
+      color: #ffffff;
+      outline: none;
+    }
+
+    .class-btn:active {
+      background-color: #262626;
+      color: #ffffff;
+    }
+
+    .empty-search {
+      text-align: center;
+      font-size: 14px;
+      color: #666666;
+      padding: 20px 8px;
+    }
+
+    .select-footer {
+      text-align: center;
+      padding-top: 6px;
+      border-top: 1px solid #eeeeee;
+    }
+
+    @media (max-width: 520px) {
+      .app-container {
+        padding: 16px;
+      }
+
+      .select-panel {
+        padding: 20px 16px 16px;
+      }
+
+      .class-grid {
+        grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+        gap: 6px;
+      }
+
+      .class-btn {
+        padding: 9px 6px;
+        font-size: 13px;
+      }
     }
 
     .link-secondary {
@@ -144,11 +298,35 @@
       <p class="status-text">Đang xử lí...</p>
     </div>
 
-    <!-- Trạng thái 3: Hoàn thành -->
+    <!-- Trạng thái 3: Bảng tuỳ chọn lớp muốn tách -->
+    <section id="viewSelectClass" class="select-panel hidden" aria-label="Chọn lớp muốn tách">
+      <div class="select-header">
+        <h1 class="select-title">Chọn lớp muốn tách</h1>
+        <p id="selectSubtitle" class="select-subtitle"></p>
+      </div>
+      <input
+        type="search"
+        id="classSearchInput"
+        class="search-input"
+        placeholder="Tìm kiếm lớp (vd: 10A9, 12L...)"
+        autocomplete="off"
+        aria-label="Tìm kiếm lớp"
+      />
+      <div id="classGroups" class="class-groups"></div>
+      <div class="select-footer">
+        <button type="button" id="btnPickAnotherFromList" class="link-secondary">Chọn tệp khác</button>
+      </div>
+    </section>
+
+    <!-- Trạng thái 4: Hoàn thành -->
     <div id="viewDone" class="done-stack hidden">
       <p class="status-text">✅File đã tạo xong</p>
+      <p id="doneFileName" class="done-filename"></p>
       <button type="button" id="btnDownload" class="btn-primary">Tải xuống</button>
-      <button type="button" id="btnPickAnother" class="link-secondary">Chọn tệp khác</button>
+      <div class="done-actions">
+        <button type="button" id="btnChooseAnotherClass" class="link-secondary">Chọn lớp khác</button>
+        <button type="button" id="btnPickAnother" class="link-secondary">Chọn tệp khác</button>
+      </div>
     </div>
   </main>
 
@@ -161,30 +339,29 @@
     (function () {
       'use strict';
 
-      /**
-       * =====================================================================
-       * CẤU HÌNH CỘT DỮ LIỆU MỤC TIÊU (chỉ số 0-based)
-       * Mặc định: 11 -> Cột L (tương ứng lớp 10A9 trong file TKB SỐ 15).
-       * Để đổi sang lớp khác, chỉ cần thay đổi giá trị hằng số dưới đây:
-       *   D = 3 (10A1), E = 4 (10A2), ..., K = 10 (10A8), L = 11 (10A9), M = 12 (10A10)...
-       * =====================================================================
-       */
-      const TARGET_COL_INDEX = 11;
-
       const DAY_ORDER = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
       const BASE_DAYS = ['T2', 'T3', 'T4', 'T5', 'T6'];
+      const FIRST_CLASS_COL_INDEX = 3; // Cột D
 
       const fileInput = document.getElementById('fileInput');
       const errorBox = document.getElementById('errorBox');
       const viewIdle = document.getElementById('viewIdle');
       const viewLoading = document.getElementById('viewLoading');
+      const viewSelectClass = document.getElementById('viewSelectClass');
       const viewDone = document.getElementById('viewDone');
+      const selectSubtitle = document.getElementById('selectSubtitle');
+      const classSearchInput = document.getElementById('classSearchInput');
+      const classGroups = document.getElementById('classGroups');
+      const doneFileName = document.getElementById('doneFileName');
       const btnChooseFile = document.getElementById('btnChooseFile');
       const btnDownload = document.getElementById('btnDownload');
+      const btnChooseAnotherClass = document.getElementById('btnChooseAnotherClass');
+      const btnPickAnotherFromList = document.getElementById('btnPickAnotherFromList');
       const btnPickAnother = document.getElementById('btnPickAnother');
 
       let currentDownloadUrl = null;
       let currentOutputFileName = 'TKB.xlsx';
+      let currentWorkbookContext = null;
 
       // Tải dự phòng từ cdnjs nếu CDN chính chưa nạp được
       function loadScriptFallback(url) {
@@ -209,6 +386,7 @@
       function showView(state, errorMessage) {
         viewIdle.classList.add('hidden');
         viewLoading.classList.add('hidden');
+        viewSelectClass.classList.add('hidden');
         viewDone.classList.add('hidden');
 
         if (errorMessage) {
@@ -223,6 +401,8 @@
           viewIdle.classList.remove('hidden');
         } else if (state === 'loading') {
           viewLoading.classList.remove('hidden');
+        } else if (state === 'select') {
+          viewSelectClass.classList.remove('hidden');
         } else if (state === 'done') {
           viewDone.classList.remove('hidden');
         }
@@ -373,11 +553,92 @@
       }
 
       /**
-       * Phân tích dữ liệu TKB từ worksheet SheetJS -> cấu trúc chuẩn hóa động.
+       * Quét cấu trúc workbook & toàn bộ các cột lớp từ cột D trở đi.
        */
-      function parseTimetableFromWorkbook(wb, targetColIndex) {
-        const { ws, headerRow } = selectTargetSheet(wb);
+      function scanWorkbookContext(wb, fileName) {
+        const { name: sheetName, ws, headerRow } = selectTargetSheet(wb);
         const range = XLSX.utils.decode_range(ws['!ref']);
+
+        if (range.e.c < FIRST_CLASS_COL_INDEX) {
+          throw new Error('Tệp tin không có cột dữ liệu lớp học nào từ cột D trở đi.');
+        }
+
+        const classes = [];
+        for (let c = FIRST_CLASS_COL_INDEX; c <= range.e.c; c++) {
+          const info = getMergedAnchor(ws, headerRow, c);
+          if (info.isHorizontalSpan && c !== info.anchorCol) {
+            continue;
+          }
+          const className = info.text.replace(/\s+/g, ' ').trim();
+          if (className) {
+            classes.push({
+              colIndex: c,
+              colLetter: XLSX.utils.encode_col(c),
+              className
+            });
+          }
+        }
+
+        if (classes.length === 0) {
+          throw new Error('Không tìm thấy tiêu đề lớp nào ở hàng tiêu đề (từ cột D trở đi).');
+        }
+
+        const tkbNumber =
+          extractTkbNumberFromSheet(ws, headerRow) ||
+          extractTkbNumberFromFileName(fileName);
+
+        return {
+          fileName: fileName || '',
+          sheetName,
+          ws,
+          headerRow,
+          range,
+          classes,
+          tkbNumber
+        };
+      }
+
+      /**
+       * Chia nhóm danh sách lớp tự động theo quy tắc tên lớp.
+       * Nếu không lớp nào khớp nhóm Khối 10/11/12, hiển thị chung 1 lưới không nhãn.
+       */
+      function groupClasses(classes) {
+        const grade10 = [];
+        const grade11 = [];
+        const grade12 = [];
+        const other = [];
+
+        for (const item of classes) {
+          const name = item.className;
+          if (/^10(?!.*[-&])/i.test(name)) {
+            grade10.push(item);
+          } else if (/^11(?!.*[-&])/i.test(name)) {
+            grade11.push(item);
+          } else if (/^12A\d+/i.test(name)) {
+            grade12.push(item);
+          } else {
+            other.push(item);
+          }
+        }
+
+        const hasNamedGrade = grade10.length > 0 || grade11.length > 0 || grade12.length > 0;
+        if (!hasNamedGrade) {
+          return other.length > 0 ? [{ title: '', items: other }] : [];
+        }
+
+        const groups = [];
+        if (grade10.length > 0) groups.push({ title: 'Khối 10', items: grade10 });
+        if (grade11.length > 0) groups.push({ title: 'Khối 11', items: grade11 });
+        if (grade12.length > 0) groups.push({ title: 'Khối 12', items: grade12 });
+        if (other.length > 0) groups.push({ title: 'Khác / Tổ hợp', items: other });
+        return groups;
+      }
+
+      /**
+       * Phân tích dữ liệu TKB từ context đã quét theo cột lớp động.
+       */
+      function parseTimetableFromSheetData(context, targetColIndex, classNameOverride) {
+        const { ws, headerRow, range, tkbNumber } = context;
 
         if (range.e.c < targetColIndex) {
           const colLetter = XLSX.utils.encode_col(targetColIndex);
@@ -448,7 +709,7 @@
             lastBlockKey = blockKey;
           }
 
-          // Chỉ số tiết: không tin tuyệt đối cột C (như lỗi trống ô C25 trong file mẫu)
+          // Chỉ số tiết: giữ đúng số tiết thực tế trong khối & chống ô trống như C25
           const parsedPeriod = /^\d+$/.test(colCInfo.text) ? parseInt(colCInfo.text, 10) : NaN;
           let periodIndex;
           if (!isNaN(parsedPeriod) && parsedPeriod > 0 && parsedPeriod > prevPeriod) {
@@ -458,8 +719,7 @@
           }
           prevPeriod = periodIndex;
 
-          // Đọc cột mục tiêu (mặc định L) & kiểm tra gộp ngang sự kiện (như D5:AJ5)
-
+          // Kiểm tra ô gộp ngang sự kiện (như D5:AJ5) theo đúng targetColIndex
           if (targetInfo.isHorizontalSpan && rawContent !== '') {
             let marker = noteTextToMarker.get(rawContent);
             if (!marker) {
@@ -517,22 +777,41 @@
 
         if (morningCount === 0 && afternoonCount === 0) {
           const colLetter = XLSX.utils.encode_col(targetColIndex);
+          const label = classNameOverride ? `lớp ${classNameOverride} (cột ${colLetter})` : `cột ${colLetter}`;
           throw new Error(
-            `Không tìm thấy dữ liệu tiết học nào ở cột ${colLetter}. Vui lòng kiểm tra lại cấu trúc tệp tin.`
+            `Không tìm thấy dữ liệu tiết học nào ở ${label}. Vui lòng chọn lớp khác hoặc kiểm tra lại tệp tin.`
           );
         }
+
+        const rawClassName =
+          classNameOverride !== undefined && classNameOverride !== null
+            ? String(classNameOverride)
+            : getMergedAnchor(ws, headerRow, targetColIndex).text;
+        const className = normalizeText(rawClassName).replace(/\s+/g, ' ').trim();
 
         return {
           outputDays,
           morningCount,
           afternoonCount,
           schedule,
-          notes
+          notes,
+          tkbNumber: tkbNumber !== undefined ? tkbNumber : extractTkbNumberFromSheet(ws, headerRow),
+          className
         };
       }
 
       /**
-       * Tạo Workbook ExcelJS với bố cục co giãn động & định dạng chuẩn Arial 10.
+       * Hàm bao tiện ích tương thích: phân tích trực tiếp từ workbook theo targetColIndex.
+       */
+      function parseTimetableFromWorkbook(wb, targetColIndex) {
+        const { ws, headerRow } = selectTargetSheet(wb);
+        const range = XLSX.utils.decode_range(ws['!ref']);
+        const tkbNumber = extractTkbNumberFromSheet(ws, headerRow);
+        return parseTimetableFromSheetData({ ws, headerRow, range, tkbNumber }, targetColIndex);
+      }
+
+      /**
+       * Tạo Workbook ExcelJS với bố cục cột Buổi | Tiết | T2..T6(T7/CN) & đồng bộ Arial 10 màu đen.
        */
       async function buildOutputWorkbook(parsed) {
         const { outputDays, morningCount, afternoonCount, schedule, notes } = parsed;
@@ -547,21 +826,37 @@
           right: { style: 'thin', color: { argb: 'FF000000' } }
         };
 
-        const totalCols = 1 + outputDays.length;
+        const makeFont = () => ({
+          name: 'Arial',
+          size: 10,
+          bold: false,
+          italic: false,
+          color: { argb: 'FF000000' }
+        });
 
-        // 1. Hàng tiêu đề (Hàng 1: A1 trống, B1..lastCol1 là T2..)
+        // Cột A: Buổi | Cột B: Tiết | Cột C trở đi: T2, T3, T4, T5, T6 (T7, CN nếu có)
+        const totalCols = 2 + outputDays.length;
+
+        // 1. Hàng tiêu đề (Hàng 1: gộp A1:B1 để trống, C1..lastCol1 là T2..)
         const headerRow = sheet.getRow(1);
         headerRow.height = 20;
         for (let c = 1; c <= totalCols; c++) {
           const cell = sheet.getCell(1, c);
-          cell.value = c === 1 ? null : outputDays[c - 2];
-          cell.font = { name: 'Arial', size: 10, bold: false, color: { argb: 'FF000000' } };
+          cell.value = c <= 2 ? null : outputDays[c - 3];
+          cell.font = makeFont();
           cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: false };
           cell.border = THIN_BORDER;
         }
+        sheet.mergeCells(1, 1, 1, 2);
+        const headerAnchor = sheet.getCell(1, 1);
+        headerAnchor.value = null;
+        headerAnchor.font = makeFont();
+        headerAnchor.alignment = { horizontal: 'center', vertical: 'middle', wrapText: false };
+        headerAnchor.border = THIN_BORDER;
 
-        // Theo dõi độ dài chữ tối đa mỗi cột ngày để chỉnh độ rộng cột vừa 1 dòng
+        // Theo dõi độ dài chữ tối đa mỗi cột ngày và cột Tiết để chỉnh độ rộng gọn trên 1 dòng
         const maxColLengths = outputDays.map((d) => d.length);
+        let maxPeriodLabelLength = 'Tiết 1'.length;
 
         const fillSessionBlock = (sessionName, count, startRow) => {
           const endRow = startRow + count - 1;
@@ -572,52 +867,42 @@
             const rowObj = sheet.getRow(r);
             rowObj.height = 20;
 
-            // Cột A (sẽ gộp nếu count > 1)
+            // Cột A: buổi học (sẽ gộp nếu count > 1)
             const labelCell = sheet.getCell(r, 1);
             labelCell.value = p === 1 ? sessionName : null;
-            labelCell.font = { name: 'Arial', size: 10, bold: false, color: { argb: 'FF000000' } };
+            labelCell.font = makeFont();
             labelCell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: false };
             labelCell.border = THIN_BORDER;
 
-            // Các cột ngày (B..lastCol)
+            // Cột B: số thứ tự tiết trong buổi ("Tiết 1", "Tiết 2", ...)
+            const periodLabel = `Tiết ${p}`;
+            if (periodLabel.length > maxPeriodLabelLength) {
+              maxPeriodLabelLength = periodLabel.length;
+            }
+            const periodCell = sheet.getCell(r, 2);
+            periodCell.value = periodLabel;
+            periodCell.font = makeFont();
+            periodCell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: false };
+            periodCell.border = THIN_BORDER;
+
+            // Các cột ngày (C..lastCol) — dấu "*" của T2 tiết 1 tự động nằm ở C2
             for (let dIdx = 0; dIdx < outputDays.length; dIdx++) {
               const day = outputDays[dIdx];
-              const colNum = dIdx + 2;
+              const colNum = dIdx + 3;
               const entry = schedule[day][sessionName][p];
-              const val = entry ? entry.text : '';
-              const isMarker = entry ? entry.isNoteMarker : false;
+              const val = entry ? String(entry.text) : '';
 
               if (val.length > maxColLengths[dIdx]) {
                 maxColLengths[dIdx] = val.length;
               }
 
-              const isSinhHoat = val.trim().toLowerCase() === 'sinh hoạt';
-              let colorArgb = 'FF000000';
-              let isBold = false;
-
-              if (isMarker) {
-                colorArgb = 'FF000000';
-                isBold = false;
-              } else if (isSinhHoat) {
-                colorArgb = 'FFFF0000';
-                isBold = true;
-              } else if (sessionName === 'Chiều') {
-                colorArgb = 'FF0000FF';
-                isBold = false;
-              }
-
               const cell = sheet.getCell(r, colNum);
               cell.value = val !== '' ? val : null;
-              cell.font = {
-                name: 'Arial',
-                size: 10,
-                bold: isBold,
-                color: { argb: colorArgb }
-              };
+              cell.font = makeFont();
               cell.alignment = {
                 horizontal: 'center',
                 vertical: 'middle',
-                wrapText: val.length > 24
+                wrapText: val.length > 30
               };
               cell.border = THIN_BORDER;
             }
@@ -629,8 +914,9 @@
             // Đảm bảo giữ style đầy đủ trên ô neo sau khi merge
             const anchorCell = sheet.getCell(startRow, 1);
             anchorCell.value = sessionName;
-            anchorCell.font = { name: 'Arial', size: 10, bold: false, color: { argb: 'FF000000' } };
+            anchorCell.font = makeFont();
             anchorCell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: false };
+            anchorCell.border = THIN_BORDER;
           }
 
           return endRow;
@@ -646,26 +932,36 @@
 
         const tableLastRow = currentRow - 1;
 
-        // 2. Hàng đệm (tableLastRow + 1): để trống hoàn toàn, không đóng viền
-        sheet.getRow(tableLastRow + 1).height = 19;
+        // 2 & 3. Chỉ thêm hàng đệm và chú thích khi có ghi chú (gộp A..cột thứ cuối cùng, không viền)
+        if (notes.length > 0) {
+          sheet.getRow(tableLastRow + 1).height = 19;
 
-        // 3. Các hàng chú thích (từ tableLastRow + 2 trở đi, không viền, căn trái, tắt wrapText)
-        for (let i = 0; i < notes.length; i++) {
-          const noteRowNum = tableLastRow + 2 + i;
-          const noteRow = sheet.getRow(noteRowNum);
-          noteRow.height = 20;
+          for (let i = 0; i < notes.length; i++) {
+            const noteRowNum = tableLastRow + 2 + i;
+            const noteRow = sheet.getRow(noteRowNum);
+            noteRow.height = 20;
 
-          const noteCell = sheet.getCell(noteRowNum, 1);
-          noteCell.value = `${notes[i].marker} : ${notes[i].text}`;
-          noteCell.font = { name: 'Arial', size: 10, bold: false, color: { argb: 'FF000000' } };
-          noteCell.alignment = { horizontal: 'left', vertical: 'middle', wrapText: false };
+            for (let c = 1; c <= totalCols; c++) {
+              const spanCell = sheet.getCell(noteRowNum, c);
+              spanCell.font = makeFont();
+              spanCell.alignment = { horizontal: 'left', vertical: 'middle', wrapText: false };
+            }
+            if (totalCols > 1) {
+              sheet.mergeCells(noteRowNum, 1, noteRowNum, totalCols);
+            }
+            const noteCell = sheet.getCell(noteRowNum, 1);
+            noteCell.value = `${notes[i].marker} : ${notes[i].text}`;
+            noteCell.font = makeFont();
+            noteCell.alignment = { horizontal: 'left', vertical: 'middle', wrapText: false };
+          }
         }
 
-        // 4. Độ rộng các cột: đủ rộng để tên môn nằm gọn trên 1 dòng
+        // 4. Độ rộng các cột: A (Buổi), B (Tiết), C..lastCol (Các thứ)
         sheet.getColumn(1).width = 10;
+        sheet.getColumn(2).width = Math.max(11, Math.ceil(maxPeriodLabelLength * 1.1) + 4);
         for (let dIdx = 0; dIdx < outputDays.length; dIdx++) {
           const len = maxColLengths[dIdx];
-          sheet.getColumn(dIdx + 2).width = Math.min(28, Math.max(13, len + 4));
+          sheet.getColumn(dIdx + 3).width = Math.min(34, Math.max(12, Math.ceil(len * 1.08) + 3));
         }
 
         const buffer = await workbook.xlsx.writeBuffer();
@@ -674,9 +970,200 @@
         });
       }
 
-      function buildOutputFileName(originalName) {
-        const baseName = originalName.replace(/\.(xlsx|xls)$/i, '').trim() || 'ThoiKhoaBieu';
-        return `${baseName}_TKB.xlsx`;
+      function isInvalidTkbNumber(digits, afterText) {
+        if (!digits) return true;
+        // Tránh bắt nhầm năm học 4 chữ số (19xx / 20xx)
+        if (/^(?:19|20)\d{2}$/.test(digits)) return true;
+        // Tránh bắt nhầm ngày tháng (ví dụ 14/12/2026, 14-12-2026, 14.12.2026)
+        if (/^\s*\/\s*\d{1,2}\s*\/\s*\d{2,4}/.test(afterText)) return true;
+        if (/^\s*-\s*\d{1,2}\s*-\s*\d{2,4}/.test(afterText)) return true;
+        if (/^\s*\.\s*\d{1,2}\s*\.\s*\d{2,4}/.test(afterText)) return true;
+        return false;
+      }
+
+      function findFirstValidNumber(text, regex) {
+        for (const match of text.matchAll(regex)) {
+          const digits = match[1];
+          const afterText = text.slice(match.index + match[0].length);
+          if (!isInvalidTkbNumber(digits, afterText)) {
+            return digits;
+          }
+        }
+        return null;
+      }
+
+      function extractTkbNumberFromSheet(ws, headerRow) {
+        if (!ws || !ws['!ref'] || headerRow <= 0) return null;
+        const range = XLSX.utils.decode_range(ws['!ref']);
+        const startRow = Math.max(range.s.r, 0);
+        const startCol = Math.max(range.s.c, 0);
+        const seenAnchors = new Set();
+        const titleTexts = [];
+
+        for (let r = startRow; r < headerRow; r++) {
+          for (let c = startCol; c <= range.e.c; c++) {
+            const info = getMergedAnchor(ws, r, c);
+            const anchorKey = `${info.anchorRow},${info.anchorCol}`;
+            if (seenAnchors.has(anchorKey)) continue;
+            seenAnchors.add(anchorKey);
+
+            const norm = normalizeForMatch(info.text);
+            if (norm) titleTexts.push(norm);
+          }
+        }
+
+        // Ưu tiên cụm cụ thể: "thoi khoa bieu so <số>" hoặc "tkb so <số>"
+        const specificRegex = /(?:^|[^a-z0-9])(?:thoi[\s._-]+khoa[\s._-]+bieu|tkb)[\s._:-]+so[\s._:-]*(\d+)(?!\d)/g;
+        for (const text of titleTexts) {
+          const num = findFirstValidNumber(text, specificRegex);
+          if (num) return num;
+        }
+
+        // Dự phòng trong tiêu đề sheet: "so <số>"
+        const generalRegex = /(?:^|[^a-z0-9])so[\s._:-]*(\d+)(?!\d)/g;
+        for (const text of titleTexts) {
+          const num = findFirstValidNumber(text, generalRegex);
+          if (num) return num;
+        }
+
+        return null;
+      }
+
+      function extractTkbNumberFromFileName(originalName) {
+        const baseName = String(originalName || '').replace(/\.(xlsx|xls)$/i, '');
+        const norm = normalizeForMatch(baseName);
+        if (!norm) return null;
+
+        const patterns = [
+          /(?:^|[^a-z0-9])(?:thoi[\s._-]+khoa[\s._-]+bieu|tkb)[\s._:-]+so[\s._:-]*(\d+)(?!\d)/g,
+          /(?:^|[^a-z0-9])(?:thoi[\s._-]+khoa[\s._-]+bieu|tkb)[\s._:-]*(\d+)(?!\d)/g,
+          /(?:^|[^a-z0-9])so[\s._:-]*(\d+)(?!\d)/g
+        ];
+
+        for (const pattern of patterns) {
+          const num = findFirstValidNumber(norm, pattern);
+          if (num) return num;
+        }
+
+        return null;
+      }
+
+      function sanitizeFileNamePart(str) {
+        return String(str || '')
+          .replace(/[\\/:*?"<>|]/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function buildOutputFileName(originalName, tkbNumber, className) {
+        const resolvedTkbNumber = tkbNumber || extractTkbNumberFromFileName(originalName);
+        const safeTkbNumber = sanitizeFileNamePart(resolvedTkbNumber);
+        const safeClassName = sanitizeFileNamePart(className) || 'Lop';
+
+        const rawBaseName = safeTkbNumber
+          ? `TKB ${safeTkbNumber} - ${safeClassName}`
+          : `TKB - ${safeClassName}`;
+
+        const cleanBaseName = sanitizeFileNamePart(rawBaseName).replace(/\.xlsx$/i, '').trim();
+        return `${cleanBaseName}.xlsx`;
+      }
+
+      function renderClassPicker(context, searchQuery) {
+        const normQuery = normalizeForMatch(searchQuery || '');
+        const filtered = normQuery
+          ? context.classes.filter((item) => normalizeForMatch(item.className).includes(normQuery))
+          : context.classes;
+
+        classGroups.textContent = '';
+
+        if (filtered.length === 0) {
+          const emptyEl = document.createElement('p');
+          emptyEl.className = 'empty-search';
+          emptyEl.textContent = 'Không tìm thấy lớp phù hợp.';
+          classGroups.appendChild(emptyEl);
+          return;
+        }
+
+        const groups = groupClasses(filtered);
+        for (const group of groups) {
+          const section = document.createElement('div');
+
+          if (group.title) {
+            const heading = document.createElement('h2');
+            heading.className = 'class-group-title';
+            heading.textContent = group.title;
+            section.appendChild(heading);
+          }
+
+          const grid = document.createElement('div');
+          grid.className = 'class-grid';
+
+          for (const item of group.items) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'class-btn';
+            btn.textContent = item.className;
+            btn.setAttribute('data-col-index', String(item.colIndex));
+            btn.setAttribute('data-col-letter', item.colLetter);
+            btn.addEventListener('click', () => {
+              handleClassSelected(item);
+            });
+            grid.appendChild(btn);
+          }
+
+          section.appendChild(grid);
+          classGroups.appendChild(section);
+        }
+      }
+
+      function openClassPickerView(context, errorMessage) {
+        const parts = [];
+        if (context.tkbNumber) {
+          parts.push(`TKB số ${context.tkbNumber}`);
+        }
+        if (context.fileName) {
+          parts.push(context.fileName);
+        }
+        selectSubtitle.textContent = parts.join(' · ');
+        renderClassPicker(context, classSearchInput.value);
+        showView('select', errorMessage);
+      }
+
+      async function handleClassSelected(colInfo) {
+        if (!currentWorkbookContext) return;
+
+        showView('loading');
+
+        // Nhường 1 nhịp render để dòng chữ "Đang xử lí..." kịp hiển thị
+        await new Promise((resolve) => {
+          requestAnimationFrame(() => setTimeout(resolve, 0));
+        });
+
+        try {
+          const parsed = parseTimetableFromSheetData(
+            currentWorkbookContext,
+            colInfo.colIndex,
+            colInfo.className
+          );
+          const outputBlob = await buildOutputWorkbook(parsed);
+
+          revokeDownloadUrl();
+          currentDownloadUrl = URL.createObjectURL(outputBlob);
+          currentOutputFileName = buildOutputFileName(
+            currentWorkbookContext.fileName,
+            parsed.tkbNumber,
+            parsed.className || colInfo.className
+          );
+          doneFileName.textContent = currentOutputFileName;
+
+          showView('done');
+        } catch (err) {
+          console.error(err);
+          const message = err && err.message
+            ? err.message
+            : 'Đã xảy ra lỗi khi tạo tệp Excel cho lớp đã chọn.';
+          openClassPickerView(currentWorkbookContext, message);
+        }
       }
 
       async function handleFileSelected(file) {
@@ -704,17 +1191,15 @@
             throw new Error('Tệp Excel không chứa dữ liệu hoặc bị hỏng.');
           }
 
-          const parsed = parseTimetableFromWorkbook(workbook, TARGET_COL_INDEX);
-          const outputBlob = await buildOutputWorkbook(parsed);
-
+          const context = scanWorkbookContext(workbook, file.name);
           revokeDownloadUrl();
-          currentDownloadUrl = URL.createObjectURL(outputBlob);
-          currentOutputFileName = buildOutputFileName(file.name);
-
-          showView('done');
+          currentWorkbookContext = context;
+          classSearchInput.value = '';
+          openClassPickerView(context);
         } catch (err) {
           console.error(err);
           revokeDownloadUrl();
+          currentWorkbookContext = null;
           const message = err && err.message
             ? err.message
             : 'Đã xảy ra lỗi khi xử lí tệp Excel. Vui lòng kiểm tra lại tệp đầu vào.';
@@ -728,9 +1213,27 @@
         fileInput.click();
       });
 
+      btnPickAnotherFromList.addEventListener('click', () => {
+        fileInput.value = '';
+        fileInput.click();
+      });
+
       btnPickAnother.addEventListener('click', () => {
         fileInput.value = '';
         fileInput.click();
+      });
+
+      btnChooseAnotherClass.addEventListener('click', () => {
+        if (!currentWorkbookContext) {
+          showView('idle');
+          return;
+        }
+        openClassPickerView(currentWorkbookContext);
+      });
+
+      classSearchInput.addEventListener('input', () => {
+        if (!currentWorkbookContext) return;
+        renderClassPicker(currentWorkbookContext, classSearchInput.value);
       });
 
       fileInput.addEventListener('change', (e) => {
@@ -752,11 +1255,16 @@
 
       // Expose core helpers for automated verification (không ảnh hưởng giao diện người dùng)
       window.__TKB_CONVERTER__ = {
-        TARGET_COL_INDEX,
         getMergedAnchor,
         selectTargetSheet,
+        scanWorkbookContext,
+        groupClasses,
+        parseTimetableFromSheetData,
         parseTimetableFromWorkbook,
-        buildOutputWorkbook
+        buildOutputWorkbook,
+        extractTkbNumberFromSheet,
+        extractTkbNumberFromFileName,
+        buildOutputFileName
       };
     })();
   </script>
