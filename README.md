@@ -1,8 +1,8 @@
 # Thời khóa biểu trường học
 
-Mã nguồn hiển thị thời khóa biểu (TKB) — có thể tải về và nhờ AI chỉnh sửa lại cho đúng định dạng TKB trường bạn.
+Mã nguồn tách tkb tổng hợp thành tkb riêng cho 1 lớp cụ thể — có thể tải về và nhờ AI chỉnh sửa lại cho đúng định dạng TKB trường bạn.
 
-- Lấy mã nguồn về và gửi kèm file TKB mẫu cùng file TKB của trường bạn cho AI.
+- Lấy mã nguồn (index.html) về và gửi kèm file TKB mẫu (TKB SỐ 13.xls) cùng file TKB của trường bạn cho AI.
 - Dựa vào cách xử lý dữ liệu từ `index.html`, AI sẽ tạo lại phiên bản tương tự cho file mới.
 - Mở trực tiếp tên file cần thay trong prompt bên dưới trước khi gửi.
 
@@ -14,7 +14,7 @@ Mã nguồn hiển thị thời khóa biểu (TKB) — có thể tải về và 
 | `TKB SỐ 13.xls` | File TKB mẫu mà `index.html` đang hỗ trợ |
 | `file-tkb-cua-ban.xls` | File TKB trường bạn (cần chuẩn bị để gửi kèm cho AI) |
 
-## 1. Cách dùng AI chỉnh lại theo TKB trường bạn
+## Cách dùng AI chỉnh lại theo TKB trường bạn
 
 1. Tải sẵn 3 file gồm `index.html`, `TKB SỐ 13.xls` và file TKB của trường bạn lên công cụ AI.
 2. Sao chép và dán nguyên đoạn prompt sau:
