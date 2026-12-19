@@ -1,1 +1,1 @@
-code trên chỉ áp dụng cho 10A9, nếu muốn thì hãy sửa lại file!
+ai cần thì lấy source r nhờ AI cook lại cách hoạt động tương tự cho tkb của trường mình nha!
