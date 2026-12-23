@@ -1,22 +1,60 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Chuyển đổi Thời khóa biểu Excel</title>
   <style>
-    *, *::before, *::after {
+    :root {
+      --bg-page: #F4F5F7;
+      --bg-subtle: #EEF0F3;
+      --bg-surface: #FFFFFF;
+
+      --border-subtle: #E2E5EA;
+      --border-control: #B8C0CC;
+
+      --ink: #181B20;
+      --ink-2: #525B68;
+      --ink-3: #667080;
+
+      --accent: #1F5E5B;
+      --accent-hover: #194C49;
+      --accent-soft: #EAF3F2;
+      --accent-ink: #FFFFFF;
+
+      --success: #1A6B4A;
+      --success-soft: #ECF7F1;
+      --danger: #9E2A2B;
+      --danger-soft: #FDF2F2;
+      --danger-border: rgba(158, 42, 43, 0.28);
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+
+      --shadow-card: 0 1px 3px 0 rgba(0, 0, 0, 0.06), 0 1px 2px 0 rgba(0, 0, 0, 0.04);
+      --shadow-btn: rgba(24, 27, 32, 0.08) 0 1px 2px, rgba(24, 27, 32, 0.06) 0 1px 1px;
+      --shadow-focus: 0 0 0 3px rgba(31, 94, 91, 0.22);
+
+      --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    *,
+    *::before,
+    *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
     }
 
-    html, body {
-      height: 100%;
+    html,
+    body {
+      min-height: 100%;
       width: 100%;
-      background-color: #ffffff;
-      color: #000000;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       -webkit-font-smoothing: antialiased;
     }
 
@@ -31,249 +69,508 @@
       text-align: center;
     }
 
+    @keyframes view-fade-in {
+      from {
+        opacity: 0;
+        transform: translateY(4px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Card dùng chung cho các trạng thái */
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      padding: 32px 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    /* Adapted from Lucian UX/UI Prompt (MIT, Copyright (c) 2026 Seokwoooo) — #032 file-drop-upload */
+    .idle-card {
+      border: 1.5px dashed var(--border-control);
+      transition: border-color 0.16s var(--ease), background-color 0.16s var(--ease), box-shadow 0.16s var(--ease);
+      animation: view-fade-in 0.18s var(--ease);
+    }
+
+    .idle-card.is-dragover {
+      border-color: var(--accent);
+      background-color: var(--accent-soft);
+      box-shadow: var(--shadow-focus);
+    }
+
+    .icon-badge {
+      width: 48px;
+      height: 48px;
+      border-radius: var(--radius-md);
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .icon-badge svg {
+      width: 24px;
+      height: 24px;
+      display: block;
+    }
+
+    .card-title {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+
+    .idle-hint {
+      font-size: 13.5px;
+      color: var(--ink-3);
+      line-height: 1.4;
+    }
+
+    /* Primary & secondary buttons (ref: GetCSSScan Button #3, #4 & #9) */
     .btn-primary {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 12px;
-      background-color: #000000;
-      color: #ffffff;
-      border: none;
-      border-radius: 2px;
-      padding: 18px 36px;
-      font-size: 20px;
+      gap: 8px;
+      background-color: var(--accent);
+      color: var(--accent-ink);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      border-radius: var(--radius-sm);
+      padding: 12px 22px;
+      font-size: 15px;
       font-weight: 500;
-      line-height: 1;
+      font-family: inherit;
+      line-height: 1.25;
+      box-shadow: var(--shadow-btn);
       cursor: pointer;
-      transition: background-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+      transition: background-color 0.15s var(--ease), transform 0.15s var(--ease), box-shadow 0.15s var(--ease);
       user-select: none;
     }
 
     .btn-primary:hover {
-      background-color: #262626;
+      background-color: var(--accent-hover);
       transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
     }
 
     .btn-primary:active {
-      background-color: #000000;
+      background-color: var(--accent-hover);
       transform: translateY(0);
       box-shadow: none;
     }
 
     .btn-primary:focus-visible {
-      outline: 2px solid #000000;
-      outline-offset: 3px;
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      box-shadow: var(--shadow-focus);
     }
 
-    .icon-plus {
-      width: 22px;
-      height: 22px;
-      display: block;
-      flex-shrink: 0;
-    }
 
-    .status-text {
-      font-size: 20px;
-      font-weight: 500;
-      color: #000000;
-      line-height: 1.4;
-    }
-
-    .done-stack {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 18px;
-    }
-
-    .done-filename {
-      font-size: 14px;
-      color: #555555;
-      margin-top: -8px;
-      word-break: break-word;
-    }
-
-    .done-actions {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-wrap: wrap;
-      gap: 16px;
-    }
-
-    .select-panel {
-      width: 100%;
-      max-width: 780px;
-      background-color: #ffffff;
-      border: 1px solid #d9d9d9;
-      border-radius: 2px;
-      padding: 28px 28px 22px;
-      text-align: left;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
-
-    .select-header {
-      text-align: center;
-    }
-
-    .select-title {
-      font-size: 22px;
-      font-weight: 600;
-      color: #000000;
-      line-height: 1.3;
-    }
-
-    .select-subtitle {
-      margin-top: 6px;
-      font-size: 14px;
-      color: #555555;
-      word-break: break-word;
-    }
-
-    .search-input {
-      width: 100%;
-      padding: 11px 14px;
-      font-size: 15px;
-      font-family: inherit;
-      color: #000000;
-      background-color: #ffffff;
-      border: 1px solid #000000;
-      border-radius: 2px;
-      outline: none;
-      transition: box-shadow 0.15s ease;
-    }
-
-    .search-input::placeholder {
-      color: #777777;
-    }
-
-    .search-input:focus {
-      box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.14);
-    }
-
-    .class-groups {
-      max-height: 55vh;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-      padding-right: 4px;
-    }
-
-    .class-group-title {
-      font-size: 12px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: #555555;
-      margin-bottom: 8px;
-      padding-bottom: 4px;
-      border-bottom: 1px solid #e6e6e6;
-    }
-
-    .class-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-      gap: 8px;
-    }
-
-    .class-btn {
-      background-color: #ffffff;
-      color: #000000;
-      border: 1px solid #000000;
-      border-radius: 2px;
-      padding: 10px 8px;
-      font-size: 14px;
-      font-weight: 500;
-      font-family: inherit;
-      line-height: 1.2;
-      cursor: pointer;
-      transition: background-color 0.14s ease, color 0.14s ease;
-      word-break: break-word;
-      text-align: center;
-    }
-
-    .class-btn:hover,
-    .class-btn:focus-visible {
-      background-color: #000000;
-      color: #ffffff;
-      outline: none;
-    }
-
-    .class-btn:active {
-      background-color: #262626;
-      color: #ffffff;
-    }
-
-    .empty-search {
-      text-align: center;
-      font-size: 14px;
-      color: #666666;
-      padding: 20px 8px;
-    }
-
-    .select-footer {
-      text-align: center;
-      padding-top: 6px;
-      border-top: 1px solid #eeeeee;
-    }
-
-    @media (max-width: 520px) {
-      .app-container {
-        padding: 16px;
+      .btn-icon {
+        width: 17px;
+        height: 17px;
+        display: block;
+        flex-shrink: 0;
       }
 
+      /* Trạng thái loading — không fade-in để spinner hiện tức thì */
+      .loading-card {
+        padding: 36px 28px;
+        gap: 14px;
+      }
+
+      /* Adapted from CSS Loaders Spinner #l1 (https://css-loaders.com/spinner/) */
+      .loader {
+        width: 28px;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        border: 2.5px solid var(--border-subtle);
+        border-top-color: var(--accent);
+        border-bottom-color: var(--accent);
+        animation: tkb-spin 0.8s linear infinite;
+      }
+
+      @keyframes tkb-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .status-text {
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--ink);
+        line-height: 1.4;
+      }
+
+      /* Trạng thái hoàn thành */
+      .done-stack {
+        gap: 14px;
+        animation: view-fade-in 0.18s var(--ease);
+      }
+
+      /* Adapted from Lucian UX/UI Prompt (MIT, Copyright (c) 2026 Seokwoooo) — #081 ring-draw-check */
+      .done-badge {
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+        background-color: var(--success-soft);
+        color: var(--success);
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+      }
+
+      .done-badge svg {
+        width: 28px;
+        height: 28px;
+        display: block;
+      }
+
+      .done-check-path {
+        stroke-dasharray: 24;
+        stroke-dashoffset: 0;
+        animation: done-check-draw 0.35s var(--ease) backwards;
+      }
+
+      @keyframes done-check-draw {
+        from {
+          stroke-dashoffset: 24;
+        }
+
+        to {
+          stroke-dashoffset: 0;
+        }
+      }
+
+      .done-filename {
+        max-width: 100%;
+        padding: 6px 12px;
+        border-radius: var(--radius-sm);
+        background-color: var(--bg-subtle);
+        font-size: 13.5px;
+        color: var(--ink-2);
+        line-height: 1.4;
+        word-break: break-word;
+      }
+
+      .done-stack .btn-primary {
+        margin-top: 4px;
+      }
+
+      .done-actions {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding-top: 8px;
+        width: 100%;
+        border-top: 1px solid var(--border-subtle);
+      }
+
+      /* Bảng chọn lớp */
       .select-panel {
-        padding: 20px 16px 16px;
+        width: 100%;
+        max-width: 720px;
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-card);
+        padding: 24px 24px 18px;
+        text-align: left;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        animation: view-fade-in 0.18s var(--ease);
       }
 
-      .class-grid {
-        grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
-        gap: 6px;
+      .select-header {
+        text-align: center;
       }
 
-      .class-btn {
-        padding: 9px 6px;
-        font-size: 13px;
+      .select-title {
+        font-size: 20px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+        line-height: 1.3;
       }
-    }
 
-    .link-secondary {
-      background: none;
-      border: none;
-      padding: 4px 8px;
-      font-size: 14px;
-      color: #555555;
-      text-decoration: underline;
-      cursor: pointer;
-      font-family: inherit;
-      transition: color 0.15s ease;
-    }
+      .select-subtitle {
+        margin-top: 4px;
+        font-size: 13.5px;
+        color: var(--ink-2);
+        word-break: break-word;
+      }
 
-    .link-secondary:hover {
-      color: #000000;
-    }
+      /* Adapted from Lucian UX/UI Prompt (MIT, Copyright (c) 2026 Seokwoooo) — #092 no-results-search */
+      .search-field {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 42px;
+        padding: 0 12px;
+        background-color: var(--bg-subtle);
+        border: 1px solid var(--border-control);
+        border-radius: var(--radius-sm);
+        transition: background-color 0.15s var(--ease), border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
+      }
 
-    .error-box {
-      margin-bottom: 20px;
-      max-width: 480px;
-      padding: 12px 16px;
-      border: 1px solid #d32f2f;
-      background-color: #fff5f5;
-      color: #b71c1c;
-      font-size: 15px;
-      line-height: 1.5;
-      border-radius: 2px;
-    }
+      .search-field:focus-within {
+        background-color: var(--bg-surface);
+        border-color: var(--accent);
+        box-shadow: var(--shadow-focus);
+      }
 
-    .hidden {
-      display: none !important;
-    }
+      .search-icon {
+        width: 16px;
+        height: 16px;
+        color: var(--ink-2);
+        flex-shrink: 0;
+        display: block;
+      }
+
+      .search-input {
+        flex: 1;
+        min-width: 0;
+        height: 100%;
+        padding: 0;
+        font-size: 14.5px;
+        font-family: inherit;
+        color: var(--ink);
+        background-color: transparent;
+        border: 0;
+        outline: none;
+      }
+
+      .search-input::placeholder {
+        color: var(--ink-2);
+        opacity: 1;
+      }
+
+
+        .search-input:focus,
+        .search-input:focus-visible {
+          outline: none;
+          box-shadow: none;
+        }
+
+        .class-groups {
+          max-height: 55vh;
+          overflow-y: auto;
+          display: flex;
+          flex-direction: column;
+          gap: 18px;
+          padding-right: 2px;
+          scrollbar-width: thin;
+          scrollbar-color: var(--border-control) transparent;
+        }
+
+        .class-groups::-webkit-scrollbar {
+          width: 6px;
+        }
+
+        .class-groups::-webkit-scrollbar-track {
+          background: transparent;
+        }
+
+        .class-groups::-webkit-scrollbar-thumb {
+          background-color: var(--border-control);
+          border-radius: 999px;
+        }
+
+        .class-groups::-webkit-scrollbar-thumb:hover {
+          background-color: var(--ink-3);
+        }
+
+        .class-group-title {
+          font-size: 11.5px;
+          font-weight: 600;
+          text-transform: uppercase;
+          letter-spacing: 0.06em;
+          color: var(--ink-2);
+          margin-bottom: 8px;
+          padding-bottom: 6px;
+          border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .class-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+          gap: 8px;
+        }
+
+        .class-btn {
+          background-color: var(--bg-surface);
+          color: var(--ink);
+          border: 1px solid var(--border-control);
+          border-radius: var(--radius-sm);
+          padding: 9px 8px;
+          font-size: 14px;
+          font-weight: 500;
+          font-family: inherit;
+          line-height: 1.25;
+          cursor: pointer;
+          transition: background-color 0.14s var(--ease), border-color 0.14s var(--ease), color 0.14s var(--ease);
+          word-break: break-word;
+          text-align: center;
+        }
+
+        .class-btn:hover {
+          background-color: var(--accent-soft);
+          border-color: var(--accent);
+          color: var(--accent);
+        }
+
+        .class-btn:focus-visible {
+          outline: 2px solid var(--accent);
+          outline-offset: 2px;
+          border-color: var(--accent);
+        }
+
+        .class-btn:active {
+          background-color: #DCEBE9;
+          border-color: var(--accent);
+          color: var(--accent-hover);
+        }
+
+        .empty-search {
+          text-align: center;
+          font-size: 14px;
+          color: var(--ink-2);
+          background-color: var(--bg-subtle);
+          border: 1px dashed var(--border-control);
+          border-radius: var(--radius-md);
+          padding: 24px 12px;
+        }
+
+        .select-footer {
+          text-align: center;
+          padding-top: 10px;
+          border-top: 1px solid var(--border-subtle);
+        }
+
+        .link-secondary {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
+          background: transparent;
+          border: 1px solid transparent;
+          border-radius: var(--radius-sm);
+          padding: 7px 10px;
+          font-size: 13.5px;
+          font-weight: 500;
+          color: var(--ink-2);
+          cursor: pointer;
+          font-family: inherit;
+          transition: color 0.15s var(--ease), background-color 0.15s var(--ease);
+        }
+
+        .link-secondary:hover {
+          color: var(--ink);
+          background-color: var(--bg-subtle);
+        }
+
+        .link-secondary:focus-visible {
+          outline: 2px solid var(--accent);
+          outline-offset: 2px;
+        }
+
+        .link-icon {
+          width: 15px;
+          height: 15px;
+          display: block;
+          flex-shrink: 0;
+        }
+
+        /* Adapted from Lucian UX/UI Prompt (MIT, Copyright (c) 2026 Seokwoooo) — #072 inline-alert-dismiss */
+        .error-box {
+          position: relative;
+          width: 100%;
+          max-width: 480px;
+          margin-bottom: 16px;
+          padding: 12px 16px 12px 42px;
+          text-align: left;
+          border: 1px solid var(--danger-border);
+          background-color: var(--danger-soft);
+          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%239E2A2B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cline x1='12' x2='12' y1='8' y2='12'/%3E%3Cline x1='12' x2='12.01' y1='16' y2='16'/%3E%3C/svg%3E");
+          background-repeat: no-repeat;
+          background-size: 18px 18px;
+          background-position: 14px 13px;
+          color: var(--danger);
+          font-size: 14px;
+          line-height: 1.5;
+          border-radius: var(--radius-md);
+          word-break: break-word;
+        }
+
+        .error-box::before {
+          content: "";
+          position: absolute;
+          left: 0;
+          top: 8px;
+          bottom: 8px;
+          width: 3px;
+          border-radius: 0 3px 3px 0;
+          background-color: var(--danger);
+        }
+
+        .hidden {
+          display: none !important;
+        }
+
+        @media (max-width: 520px) {
+          .app-container {
+            padding: 16px;
+          }
+
+          .card {
+            padding: 26px 20px;
+          }
+
+          .select-panel {
+            padding: 20px 16px 16px;
+          }
+
+          .class-grid {
+            grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+            gap: 6px;
+          }
+
+          .class-btn {
+            padding: 9px 6px;
+            font-size: 13px;
+          }
+        }
+
+
+          @media (prefers-reduced-motion: reduce) {
+
+            *,
+            *::before,
+            *::after {
+              animation: none !important;
+              transition: none !important;
+            }
+          }
   </style>
 </head>
+
 <body>
   <main class="app-container">
     <!-- Input file ẩn -->
@@ -283,51 +580,104 @@
     <div id="errorBox" class="error-box hidden" role="alert"></div>
 
     <!-- Trạng thái 1: Ban đầu -->
-    <div id="viewIdle">
-      <button type="button" id="btnChooseFile" class="btn-primary">
-        <svg class="icon-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true">
-          <line x1="12" y1="4" x2="12" y2="20"></line>
-          <line x1="4" y1="12" x2="20" y2="12"></line>
-        </svg>
-        <span>Chọn tệp tin</span>
-      </button>
-    </div>
-
-    <!-- Trạng thái 2: Đang xử lí -->
-    <div id="viewLoading" class="hidden">
-      <p class="status-text">Đang xử lí...</p>
-    </div>
-
-    <!-- Trạng thái 3: Bảng tuỳ chọn lớp muốn tách -->
-    <section id="viewSelectClass" class="select-panel hidden" aria-label="Chọn lớp muốn tách">
-      <div class="select-header">
-        <h1 class="select-title">Chọn lớp muốn tách</h1>
-        <p id="selectSubtitle" class="select-subtitle"></p>
+      <div id="viewIdle" class="card idle-card">
+        <div class="icon-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <path
+              d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />
+            <path d="M14 2v5a1 1 0 0 0 1 1h5" />
+            <path d="M8 13h2" />
+            <path d="M14 13h2" />
+            <path d="M8 17h2" />
+            <path d="M14 17h2" />
+          </svg>
+        </div>
+        <h1 class="card-title">Chuyển đổi Thời khóa biểu</h1>
+        <button type="button" id="btnChooseFile" class="btn-primary">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12" />
+              <path d="m17 8-5-5-5 5" />
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            </svg>
+            <span>Chọn tệp tin</span>
+        </button>
+        <p class="idle-hint">Hỗ trợ tệp Excel .xls và .xlsx</p>
       </div>
-      <input
-        type="search"
-        id="classSearchInput"
-        class="search-input"
-        placeholder="Tìm kiếm lớp (vd: 10A9, 12L...)"
-        autocomplete="off"
-        aria-label="Tìm kiếm lớp"
-      />
-      <div id="classGroups" class="class-groups"></div>
-      <div class="select-footer">
-        <button type="button" id="btnPickAnotherFromList" class="link-secondary">Chọn tệp khác</button>
-      </div>
-    </section>
 
-    <!-- Trạng thái 4: Hoàn thành -->
-    <div id="viewDone" class="done-stack hidden">
-      <p class="status-text">✅File đã tạo xong</p>
-      <p id="doneFileName" class="done-filename"></p>
-      <button type="button" id="btnDownload" class="btn-primary">Tải xuống</button>
-      <div class="done-actions">
-        <button type="button" id="btnChooseAnotherClass" class="link-secondary">Chọn lớp khác</button>
-        <button type="button" id="btnPickAnother" class="link-secondary">Chọn tệp khác</button>
-      </div>
-    </div>
+      <!-- Trạng thái 2: Đang xử lí -->
+        <div id="viewLoading" class="card loading-card hidden">
+          <div class="loader" aria-hidden="true"></div>
+          <p class="status-text">Đang xử lí...</p>
+        </div>
+
+        <!-- Trạng thái 3: Bảng tuỳ chọn lớp muốn tách -->
+        <section id="viewSelectClass" class="select-panel hidden" aria-label="Chọn lớp muốn tách">
+          <div class="select-header">
+            <h1 class="select-title">Chọn lớp muốn tách</h1>
+            <p id="selectSubtitle" class="select-subtitle"></p>
+          </div>
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m21 21-4.34-4.34" />
+              <circle cx="11" cy="11" r="8" />
+            </svg>
+            <input type="search" id="classSearchInput" class="search-input"
+              placeholder="Tìm kiếm lớp (vd: 10A9, 12L...)" autocomplete="off" aria-label="Tìm kiếm lớp" />
+          </div>
+          <div id="classGroups" class="class-groups"></div>
+          <div class="select-footer">
+            <button type="button" id="btnPickAnotherFromList" class="link-secondary">
+              <svg class="link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path
+                  d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2" />
+              </svg>
+              <span>Chọn tệp khác</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Trạng thái 4: Hoàn thành -->
+          <div id="viewDone" class="card done-stack hidden">
+            <div class="done-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <path class="done-check-path" d="m16 9-5.5 5.5L8 12" />
+              </svg>
+            </div>
+            <p class="status-text">File đã tạo xong</p>
+            <p id="doneFileName" class="done-filename"></p>
+            <button type="button" id="btnDownload" class="btn-primary">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 15V3" />
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <path d="m7 10 5 5 5-5" />
+              </svg>
+              <span>Tải xuống</span>
+            </button>
+            <div class="done-actions">
+              <button type="button" id="btnChooseAnotherClass" class="link-secondary">
+                <svg class="link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m12 19-7-7 7-7" />
+                  <path d="M19 12H5" />
+                </svg>
+                <span>Chọn lớp khác</span>
+              </button>
+              <button type="button" id="btnPickAnother" class="link-secondary">
+                <svg class="link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path
+                    d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2" />
+                </svg>
+                <span>Chọn tệp khác</span>
+              </button>
+            </div>
+          </div>
   </main>
 
   <!-- Thư viện đọc Excel (.xls & .xlsx): SheetJS -->
@@ -528,9 +878,9 @@
       function parseDayCode(rawDayText) {
         const norm = normalizeForMatch(rawDayText);
         if (!norm) return null;
-        const mThu = norm.match(/^(?:thu|t)\s*([2-7])$/);
+        const mThu = norm.match(/^(?:thu|t)\s*([2-7])(?![0-9a-z])/);
         if (mThu) return 'T' + mThu[1];
-        if (/^(?:chu\s*nhat|cn)$/.test(norm)) return 'CN';
+        if (/^(?:chu\s*nhat|cn)(?![0-9a-z])/.test(norm)) return 'CN';
         return null;
       }
 
@@ -1061,7 +1411,7 @@
         const safeClassName = sanitizeFileNamePart(className) || 'Lop';
 
         const rawBaseName = safeTkbNumber
-          ? `TKB ${safeTkbNumber} - ${safeClassName}`
+          ? `TKB SỐ ${safeTkbNumber} - ${safeClassName}`
           : `TKB - ${safeClassName}`;
 
         const cleanBaseName = sanitizeFileNamePart(rawBaseName).replace(/\.xlsx$/i, '').trim();
@@ -1243,6 +1593,26 @@
         }
       });
 
+      viewIdle.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        viewIdle.classList.add('is-dragover');
+      });
+
+      viewIdle.addEventListener('dragleave', (e) => {
+        if (!viewIdle.contains(e.relatedTarget)) {
+          viewIdle.classList.remove('is-dragover');
+        }
+      });
+
+      viewIdle.addEventListener('drop', (e) => {
+        e.preventDefault();
+        viewIdle.classList.remove('is-dragover');
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) {
+          handleFileSelected(file);
+        }
+      });
+
       btnDownload.addEventListener('click', () => {
         if (!currentDownloadUrl) return;
         const link = document.createElement('a');
@@ -1269,4 +1639,5 @@
     })();
   </script>
 </body>
+
 </html>
